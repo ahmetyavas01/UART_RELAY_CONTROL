@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ahmet Yavas - Röle Kontrol (UART)</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --panel: #f8fafc;
+      --muted: #64748b;
+      --text: #1e293b;
+      --primary: #4f46e5;
+      --primary-700: #4338ca;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: linear-gradient(180deg, #f1f5f9, #ffffff); color: var(--text); font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    header { display:flex; justify-content: space-between; align-items:center; padding: 18px 24px; border-bottom: 1px solid var(--border); background: rgba(248,250,252,0.9); backdrop-filter: blur(8px); position: sticky; top: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    header h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
+    header .brand { display:flex; align-items:center; gap:10px; }
+    header .brand .dot { width:10px; height:10px; border-radius:50%; background: var(--primary); box-shadow: 0 0 12px var(--primary); }
+
+    .container { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
+
+    .main-grid { 
+      display: grid; 
+      grid-template-columns: 1fr;
+      gap: 20px; 
+    }
+
+    .top-section {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .bottom-section {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 768px) {
+      .top-section {
+        grid-template-columns: 2fr 1fr;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .top-section {
+        grid-template-columns: 2fr 1fr;
+      }
+      .bottom-section {
+        grid-template-columns: 1fr 2fr;
+      }
+    }
+
+    .card { 
+      background: linear-gradient(180deg, #ffffff, #f8fafc); 
+      border: 1px solid var(--border); 
+      border-radius: 16px; 
+      box-shadow: 0 8px 25px rgba(0,0,0,0.06); 
+      padding: 24px; 
+      height: fit-content;
+    }
+    
+    .card h2 { 
+      margin: 0 0 20px 0; 
+      font-size: 18px; 
+      color: #334155; 
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .form-grid { 
+      display: grid; 
+      grid-template-columns: 1fr; 
+      gap: 16px; 
+    }
+
+    @media (min-width: 640px) {
+      .form-grid { 
+        grid-template-columns: 2fr 1fr; 
+      }
+    }
+
+    .form-row { 
+      display: flex; 
+      gap: 12px; 
+      align-items: end; 
+      flex-wrap: wrap; 
+    }
+
+    .form-row + .form-row { 
+      margin-top: 16px; 
+    }
+
+    label { 
+      font-size: 13px; 
+      color: var(--muted); 
+      font-weight: 500; 
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .field { 
+      display: flex; 
+      flex-direction: column; 
+      gap: 6px; 
+      flex: 1;
+      min-width: 180px;
+    }
+
+    select, input[type=number] { 
+      background: #ffffff; 
+      color: var(--text); 
+      border: 1px solid var(--border); 
+      border-radius: 12px; 
+      padding: 12px 14px; 
+      outline: none; 
+      font-size: 14px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    select:focus, input[type=number]:focus { 
+      border-color: var(--primary); 
+      box-shadow: 0 0 0 3px rgba(79,70,229,0.12); 
+    }
+
+    .btn { 
+      appearance: none; 
+      border: 1px solid var(--border); 
+      padding: 12px 16px; 
+      border-radius: 12px; 
+      background: #ffffff; 
+      color: var(--text); 
+      cursor: pointer; 
+      transition: all 0.2s ease; 
+      font-weight: 500; 
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    
+    .btn:hover:not(:disabled) { 
+      background: #f8fafc; 
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    
+    .btn:active { 
+      transform: translateY(0); 
+    }
+    
+    .btn:disabled { 
+      opacity: .5; 
+      cursor: not-allowed; 
+    }
+
+    .btn.primary { 
+      background: linear-gradient(135deg, var(--primary), var(--primary-700)); 
+      border: none; 
+      box-shadow: 0 4px 14px rgba(79,70,229,.25); 
+      color: white; 
+    }
+    
+    .btn.primary:hover:not(:disabled) { 
+      background: linear-gradient(135deg, var(--primary-700), #3730a3); 
+      box-shadow: 0 6px 20px rgba(79,70,229,.35);
+    }
+
+    .btn.success { 
+      background: linear-gradient(135deg, #34d399, #059669); 
+      border: none; 
+      box-shadow: 0 4px 14px rgba(16,185,129,.25); 
+      color: white; 
+    }
+    
+    .btn.success:hover:not(:disabled) { 
+      background: linear-gradient(135deg, #059669, #047857); 
+      box-shadow: 0 6px 20px rgba(16,185,129,.35);
+    }
+
+    .btn.danger { 
+      background: linear-gradient(135deg, #f87171, #dc2626); 
+      border: none; 
+      box-shadow: 0 4px 14px rgba(239,68,68,.25); 
+      color: white; 
+    }
+    
+    .btn.danger:hover:not(:disabled) { 
+      background: linear-gradient(135deg, #dc2626, #b91c1c); 
+      box-shadow: 0 6px 20px rgba(239,68,68,.35);
+    }
+
+    .btn.warning { 
+      background: linear-gradient(135deg, #fbbf24, #d97706); 
+      border: none; 
+      box-shadow: 0 4px 14px rgba(245,158,11,.25); 
+      color: white; 
+    }
+    
+    .btn.warning:hover:not(:disabled) { 
+      background: linear-gradient(135deg, #d97706, #b45309); 
+      box-shadow: 0 6px 20px rgba(245,158,11,.35);
+    }
+
+    .statusbar { 
+      margin-top: 20px; 
+      display: flex; 
+      align-items: center; 
+      gap: 12px; 
+      padding: 14px 16px; 
+      border: 1px dashed var(--border); 
+      border-radius: 12px; 
+      color: var(--muted); 
+      font-size: 13px; 
+      background: rgba(248,250,252,0.8); 
+    }
+    
+    .status-dot { 
+      width: 12px; 
+      height: 12px; 
+      border-radius: 50%; 
+      background: #94a3b8; 
+      box-shadow: 0 0 0 2px rgba(148,163,184,.2) inset; 
+      flex-shrink: 0;
+    }
+    
+    .status-dot.connected { 
+      background: #10b981; 
+      box-shadow: 0 0 8px rgba(16,185,129,.5); 
+    }
+
+    .control-section { 
+      display: flex; 
+      flex-direction: column; 
+      gap: 20px; 
+    }
+
+    .control-buttons { 
+      display: grid; 
+      grid-template-columns: 1fr 1fr; 
+      gap: 12px; 
+    }
+
+    .led-indicator { 
+      display: flex; 
+      align-items: center; 
+      gap: 14px; 
+      padding: 16px; 
+      border: 1px solid var(--border); 
+      border-radius: 12px; 
+      background: #ffffff; 
+    }
+    
+    .led { 
+      width: 28px; 
+      height: 28px; 
+      border-radius: 50%; 
+      position: relative; 
+      border: 2px solid #e2e8f0; 
+      flex-shrink: 0;
+    }
+    
+    .led.off { 
+      background: #f1f5f9; 
+    }
+    
+    .led.green { 
+      background: #22c55e; 
+      border-color: #16a34a; 
+      animation: pulse-green 1s infinite; 
+    }
+    
+    .led.red { 
+      background: #ef4444; 
+      border-color: #dc2626; 
+      animation: pulse-red 1s infinite; 
+    }
+    
+    .led-label { 
+      font-size: 15px; 
+      font-weight: 500; 
+      color: var(--text); 
+    }
+
+    .timer-display { 
+      display: flex; 
+      align-items: center; 
+      gap: 10px; 
+      padding: 14px 16px; 
+      border: 1px solid var(--border); 
+      border-radius: 12px; 
+      background: #f8fafc; 
+    }
+    
+    .timer-icon { 
+      font-size: 18px; 
+      flex-shrink: 0;
+    }
+    
+    .timer-text { 
+      font-size: 13px; 
+      color: var(--muted); 
+      font-weight: 500; 
+    }
+    
+    .timer-value { 
+      font-size: 18px; 
+      font-weight: 700; 
+      color: var(--text); 
+      font-family: 'Courier New', monospace; 
+      margin-left: auto;
+    }
+
+    .auto-section { 
+      padding: 20px; 
+      border: 2px dashed var(--border); 
+      border-radius: 12px; 
+      background: #fafbfc; 
+    }
+    
+    .auto-section h3 { 
+      margin: 0 0 16px 0; 
+      font-size: 15px; 
+      color: #374151; 
+      display: flex; 
+      align-items: center; 
+      gap: 10px; 
+    }
+    
+    .auto-indicator { 
+      width: 10px; 
+      height: 10px; 
+      border-radius: 50%; 
+      background: #9ca3af; 
+      flex-shrink: 0;
+    }
+    
+    .auto-indicator.active { 
+      background: #f59e0b; 
+      animation: pulse-orange 1.5s infinite; 
+    }
+
+         .auto-controls { 
+       display: grid; 
+       grid-template-columns: 1fr auto auto; 
+       gap: 12px; 
+       align-items: end; 
+     }
+
+     .temp-high-controls, .temp-low-controls { 
+       display: grid; 
+       grid-template-columns: 1fr 1fr auto auto; 
+       gap: 12px; 
+       align-items: end; 
+     }
+
+     @media (max-width: 768px) {
+       .temp-high-controls, .temp-low-controls { 
+         grid-template-columns: 1fr; 
+         gap: 12px; 
+       }
+     }
+
+     .countdown-display { 
+       margin-top: 12px; 
+       font-size: 12px; 
+       color: var(--muted); 
+       font-family: 'Courier New', monospace; 
+       text-align: center;
+     }
+
+     .temp-high-status, .temp-low-status { 
+       margin-top: 12px; 
+       font-size: 12px; 
+       color: var(--muted); 
+       font-family: 'Courier New', monospace; 
+       text-align: center;
+       padding: 8px;
+       background: rgba(255,255,255,0.5);
+       border-radius: 8px;
+     }
+
+     .temp-high-indicator, .temp-low-indicator { 
+       width: 10px; 
+       height: 10px; 
+       border-radius: 50%; 
+       background: #9ca3af; 
+       flex-shrink: 0;
+     }
+     
+     .temp-high-indicator.active { 
+       background: #f59e0b; 
+       animation: pulse-orange 1.5s infinite; 
+     }
+
+     .temp-low-indicator.active { 
+       background: #3b82f6; 
+       animation: pulse-blue 1.5s infinite; 
+     }
+
+    .sensor-section { 
+      display: flex; 
+      flex-direction: column; 
+      gap: 20px; 
+    }
+
+    .sensor-tiles { 
+      display: grid; 
+      grid-template-columns: 1fr 1fr; 
+      gap: 16px; 
+    }
+    
+    .sensor-tile { 
+      background: linear-gradient(135deg, #ffffff, #f8fafc); 
+      border: 1px solid var(--border); 
+      border-radius: 16px; 
+      padding: 20px; 
+      text-align: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    .sensor-tile:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+    
+    .sensor-label { 
+      font-size: 13px; 
+      color: var(--muted); 
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+    
+    .sensor-value { 
+      font-size: 32px; 
+      font-weight: 800; 
+      color: var(--text);
+      line-height: 1;
+    }
+    
+    .sensor-unit { 
+      font-size: 16px; 
+      color: var(--muted); 
+      margin-left: 4px; 
+      font-weight: 500;
+    }
+
+    .charts-container { 
+      display: grid; 
+      grid-template-columns: 1fr; 
+      gap: 20px; 
+    }
+
+    @media (min-width: 768px) {
+      .charts-container { 
+        grid-template-columns: 1fr 1fr; 
+      }
+    }
+
+    .chart-wrapper {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      height: 300px;
+    }
+
+    @keyframes pulse-green {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+      50% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+    }
+
+    @keyframes pulse-red {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+
+         @keyframes pulse-orange {
+       0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+       50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+     }
+
+     @keyframes pulse-blue {
+       0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+       50% { box-shadow: 0 0 0 8px rgba(59, 130, 246, 0); }
+     }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="dot"></div>
+      <h1>Ahmet Yavas • Röle Kontrol</h1>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="main-grid">
+      
+      <!-- Üst Bölüm: Bağlantı + Kontrol -->
+      <div class="top-section">
+        
+        <!-- Bağlantı Kartı -->
+        <div class="card">
+          <h2>🔌 Bağlantı Ayarları</h2>
+          
+          <div class="form-grid">
+            <div class="field">
+              <label for="portSelect">Seri Port</label>
+              <select id="portSelect"></select>
+            </div>
+            <div class="field">
+              <label for="baudRate">Baud Rate</label>
+              <input id="baudRate" type="number" value="9600" min="1200" step="600" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <button id="refreshBtn" class="btn">🔄 Listeyi Yenile</button>
+            <button id="connectBtn" class="btn primary">🔗 Bağlan</button>
+            <button id="disconnectBtn" class="btn danger" disabled>⚡ Bağlantıyı Kes</button>
+          </div>
+
+          <div class="statusbar">
+            <div class="status-dot" id="statusDot"></div>
+            <div id="status">Bağlantı bekleniyor...</div>
+          </div>
+        </div>
+
+        <!-- Kontrol Kartı -->
+        <div class="card">
+          <h2>🎛️ Röle Kontrol</h2>
+          
+          <div class="control-section">
+            <div class="control-buttons">
+              <button id="acBtn" class="btn success" disabled>🟢 A (Aç)</button>
+              <button id="kapaBtn" class="btn danger" disabled>🔴 B (Kapa)</button>
+            </div>
+
+            <div class="led-indicator">
+              <div class="led off" id="relayLed"></div>
+              <div class="led-label" id="ledLabel">Röle Durumu: Kapalı</div>
+            </div>
+
+            <div class="timer-display">
+              <div class="timer-icon">⏱️</div>
+              <div class="timer-text">Çalışma Süresi</div>
+              <div class="timer-value" id="timerValue">00:00:00</div>
+            </div>
+
+            <div class="auto-section">
+              <h3>
+                <div class="auto-indicator" id="autoIndicator"></div>
+                🔄 Otomatik Döngü
+              </h3>
+              <div class="auto-controls">
+                <div class="field">
+                  <label for="intervalInput">Aralık (saniye)</label>
+                  <input id="intervalInput" type="number" value="15" min="1" max="3600" />
+                </div>
+                <button id="startAutoBtn" class="btn warning" disabled>▶️ Başlat</button>
+                <button id="stopAutoBtn" class="btn" disabled>⏹️ Durdur</button>
+              </div>
+              <div class="countdown-display" id="countdownDisplay"></div>
+            </div>
+
+            <div class="auto-section">
+              <h3>
+                <div class="temp-high-indicator" id="tempHighIndicator"></div>
+                🔥 Yüksek Sıcaklık Tetiklemesi
+              </h3>
+              <div class="temp-high-controls">
+                <div class="field">
+                  <label for="tempHighThresholdInput">Üst Eşik (°C)</label>
+                  <input id="tempHighThresholdInput" type="number" value="30" min="0" max="60" step="0.1" />
+                </div>
+                <div class="field">
+                  <label for="tempHighActionSelect">Artma Durumunda</label>
+                  <select id="tempHighActionSelect">
+                    <option value="open">Röleyi AÇ</option>
+                    <option value="close">Röleyi KAPA</option>
+                  </select>
+                </div>
+                <button id="enableTempHighBtn" class="btn warning" disabled>🔥 Etkinleştir</button>
+                <button id="disableTempHighBtn" class="btn" disabled>❌ Durdur</button>
+              </div>
+              <div class="temp-high-status" id="tempHighStatus"></div>
+            </div>
+
+            <div class="auto-section">
+              <h3>
+                <div class="temp-low-indicator" id="tempLowIndicator"></div>
+                ❄️ Düşük Sıcaklık Tetiklemesi
+              </h3>
+              <div class="temp-low-controls">
+                <div class="field">
+                  <label for="tempLowThresholdInput">Alt Eşik (°C)</label>
+                  <input id="tempLowThresholdInput" type="number" value="20" min="0" max="60" step="0.1" />
+                </div>
+                <div class="field">
+                  <label for="tempLowActionSelect">Düşme Durumunda</label>
+                  <select id="tempLowActionSelect">
+                    <option value="open">Röleyi AÇ</option>
+                    <option value="close">Röleyi KAPA</option>
+                  </select>
+                </div>
+                <button id="enableTempLowBtn" class="btn primary" disabled>❄️ Etkinleştir</button>
+                <button id="disableTempLowBtn" class="btn" disabled>❌ Durdur</button>
+              </div>
+              <div class="temp-low-status" id="tempLowStatus"></div>
+            </div>
+          </div>
+        </div>
+        
+      </div>
+
+      <!-- Alt Bölüm: Sensörler + Grafikler -->
+      <div class="bottom-section">
+        
+        <!-- Sensör Kartı -->
+        <div class="card">
+          <h2>🌡️ Sensör Verileri</h2>
+          
+          <div class="sensor-section">
+            <div class="sensor-tiles">
+              <div class="sensor-tile">
+                <div class="sensor-label">Sıcaklık</div>
+                <div class="sensor-value">
+                  <span id="tempValue">-</span><span class="sensor-unit">°C</span>
+                </div>
+              </div>
+              <div class="sensor-tile">
+                <div class="sensor-label">Nem Oranı</div>
+                <div class="sensor-value">
+                  <span id="humValue">-</span><span class="sensor-unit">%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grafik Kartı -->
+        <div class="card">
+          <h2>📊 Gerçek Zamanlı Grafikler</h2>
+          
+          <div class="charts-container">
+            <div class="chart-wrapper">
+              <canvas id="tempChart"></canvas>
+            </div>
+            <div class="chart-wrapper">
+              <canvas id="humChart"></canvas>
+            </div>
+          </div>
+        </div>
+        
+      </div>
+      
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    const portSelect = document.getElementById('portSelect');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const connectBtn = document.getElementById('connectBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const acBtn = document.getElementById('acBtn');
+    const kapaBtn = document.getElementById('kapaBtn');
+    const statusEl = document.getElementById('status');
+    const statusDot = document.getElementById('statusDot');
+    const baudRateEl = document.getElementById('baudRate');
+    const relayLed = document.getElementById('relayLed');
+    const ledLabel = document.getElementById('ledLabel');
+    const timerValue = document.getElementById('timerValue');
+    const intervalInput = document.getElementById('intervalInput');
+    const startAutoBtn = document.getElementById('startAutoBtn');
+    const stopAutoBtn = document.getElementById('stopAutoBtn');
+    const autoIndicator = document.getElementById('autoIndicator');
+    const countdownDisplay = document.getElementById('countdownDisplay');
+
+    const tempValueEl = document.getElementById('tempValue');
+    const humValueEl = document.getElementById('humValue');
+
+    // Yüksek sıcaklık tetikleme elemanları
+    const tempHighThresholdInput = document.getElementById('tempHighThresholdInput');
+    const tempHighActionSelect = document.getElementById('tempHighActionSelect');
+    const enableTempHighBtn = document.getElementById('enableTempHighBtn');
+    const disableTempHighBtn = document.getElementById('disableTempHighBtn');
+    const tempHighIndicator = document.getElementById('tempHighIndicator');
+    const tempHighStatus = document.getElementById('tempHighStatus');
+
+    // Düşük sıcaklık tetikleme elemanları
+    const tempLowThresholdInput = document.getElementById('tempLowThresholdInput');
+    const tempLowActionSelect = document.getElementById('tempLowActionSelect');
+    const enableTempLowBtn = document.getElementById('enableTempLowBtn');
+    const disableTempLowBtn = document.getElementById('disableTempLowBtn');
+    const tempLowIndicator = document.getElementById('tempLowIndicator');
+    const tempLowStatus = document.getElementById('tempLowStatus');
+
+    let relayState = false; // false = kapalı, true = açık
+    let relayStartTime = null;
+    let timerInterval = null;
+    let totalRunTime = 0; // milliseconds
+    let autoMode = false;
+    let autoInterval = null;
+    let countdownInterval = null;
+    let nextActionTime = null;
+
+    // Sıcaklık tetikleme değişkenleri
+    let tempHighEnabled = false;
+    let tempLowEnabled = false;
+    let currentTemperature = null;
+    let lastHighTriggerState = null; // Son yüksek sıcaklık tetikleme durumu
+    let lastLowTriggerState = null; // Son düşük sıcaklık tetikleme durumu
+
+    const maxPoints = 60;
+
+    const formatTime = (ms) => {
+      const totalSeconds = Math.floor(ms / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    };
+
+    const updateTimer = () => {
+      if (relayState && relayStartTime) {
+        const currentTime = Date.now();
+        const sessionTime = currentTime - relayStartTime;
+        const displayTime = totalRunTime + sessionTime;
+        timerValue.textContent = formatTime(displayTime);
+      }
+    };
+
+    const updateCountdown = () => {
+      if (autoMode && nextActionTime) {
+        const remaining = Math.ceil((nextActionTime - Date.now()) / 1000);
+        if (remaining <= 0) { countdownDisplay.textContent = ''; return; }
+        const action = relayState ? 'Kapatma' : 'Açma';
+        countdownDisplay.textContent = `${action} ${remaining}s sonra...`;
+      } else {
+        countdownDisplay.textContent = '';
+      }
+    };
+
+    const startTimer = () => {
+      relayStartTime = Date.now();
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(updateTimer, 1000);
+      updateTimer();
+    };
+
+    const stopTimer = () => {
+      if (relayStartTime) { totalRunTime += Date.now() - relayStartTime; relayStartTime = null; }
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    };
+
+    const resetTimer = () => { stopTimer(); totalRunTime = 0; timerValue.textContent = '00:00:00'; };
+
+    const setStatus = (msg) => { statusEl.textContent = msg; };
+
+    const setConnectedUI = (connected) => {
+      connectBtn.disabled = connected;
+      disconnectBtn.disabled = !connected;
+      acBtn.disabled = !connected || autoMode;
+      kapaBtn.disabled = !connected || autoMode;
+      startAutoBtn.disabled = !connected || autoMode;
+      enableTempHighBtn.disabled = !connected || tempHighEnabled;
+      disableTempHighBtn.disabled = !connected || !tempHighEnabled;
+      enableTempLowBtn.disabled = !connected || tempLowEnabled;
+      disableTempLowBtn.disabled = !connected || !tempLowEnabled;
+      portSelect.disabled = connected;
+      baudRateEl.disabled = connected;
+      statusDot.classList.toggle('connected', connected);
+
+      if (!connected) { setRelayState(false); resetTimer(); stopAutoMode(); stopTempHigh(); stopTempLow(); }
+    };
+
+    const setRelayState = (isOpen) => {
+      relayState = isOpen;
+      relayLed.className = 'led ' + (isOpen ? 'green' : 'red');
+      ledLabel.textContent = 'Röle Durumu: ' + (isOpen ? 'Açık' : 'Kapalı');
+      if (isOpen) { startTimer(); } else { stopTimer(); }
+    };
+
+    const startAutoMode = () => {
+      const intervalSeconds = parseInt(intervalInput.value, 10) || 15;
+      autoMode = true;
+      autoIndicator.classList.add('active');
+      startAutoBtn.disabled = true;
+      stopAutoBtn.disabled = false;
+      acBtn.disabled = true;
+      kapaBtn.disabled = true;
+      intervalInput.disabled = true;
+
+      const toggleRelay = async () => {
+        if (!autoMode) return;
+        if (relayState) { await sendKapa(true); } else { await sendAc(true); }
+        if (autoMode) {
+          nextActionTime = Date.now() + (intervalSeconds * 1000);
+          autoInterval = setTimeout(toggleRelay, intervalSeconds * 1000);
+        }
+      };
+
+      countdownInterval = setInterval(updateCountdown, 100);
+      toggleRelay();
+      setStatus('Otomatik mod başlatıldı (' + intervalSeconds + 's aralık)');
+    };
+
+    const stopAutoMode = () => {
+      autoMode = false;
+      autoIndicator.classList.remove('active');
+      startAutoBtn.disabled = false;
+      stopAutoBtn.disabled = true;
+      acBtn.disabled = false;
+      kapaBtn.disabled = false;
+      intervalInput.disabled = false;
+      nextActionTime = null;
+      if (autoInterval) { clearTimeout(autoInterval); autoInterval = null; }
+      if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+      countdownDisplay.textContent = '';
+      setStatus('Otomatik mod durduruldu');
+    };
+
+    const enableTempHigh = () => {
+      tempHighEnabled = true;
+      tempHighIndicator.classList.add('active');
+      enableTempHighBtn.disabled = true;
+      disableTempHighBtn.disabled = false;
+      tempHighThresholdInput.disabled = true;
+      tempHighActionSelect.disabled = true;
+      lastHighTriggerState = null;
+      
+      const threshold = parseFloat(tempHighThresholdInput.value);
+      const action = tempHighActionSelect.value;
+      setStatus(`Yüksek sıcaklık tetiklemesi etkin: ${threshold}°C üstünde ${action === 'open' ? 'aç' : 'kapat'}`);
+      updateTempHighStatus();
+    };
+
+    const stopTempHigh = () => {
+      tempHighEnabled = false;
+      tempHighIndicator.classList.remove('active');
+      enableTempHighBtn.disabled = false;
+      disableTempHighBtn.disabled = true;
+      tempHighThresholdInput.disabled = false;
+      tempHighActionSelect.disabled = false;
+      lastHighTriggerState = null;
+      tempHighStatus.textContent = '';
+      setStatus('Yüksek sıcaklık tetiklemesi devre dışı');
+    };
+
+    const enableTempLow = () => {
+      tempLowEnabled = true;
+      tempLowIndicator.classList.add('active');
+      enableTempLowBtn.disabled = true;
+      disableTempLowBtn.disabled = false;
+      tempLowThresholdInput.disabled = true;
+      tempLowActionSelect.disabled = true;
+      lastLowTriggerState = null;
+      
+      const threshold = parseFloat(tempLowThresholdInput.value);
+      const action = tempLowActionSelect.value;
+      setStatus(`Düşük sıcaklık tetiklemesi etkin: ${threshold}°C altında ${action === 'open' ? 'aç' : 'kapat'}`);
+      updateTempLowStatus();
+    };
+
+    const stopTempLow = () => {
+      tempLowEnabled = false;
+      tempLowIndicator.classList.remove('active');
+      enableTempLowBtn.disabled = false;
+      disableTempLowBtn.disabled = true;
+      tempLowThresholdInput.disabled = false;
+      tempLowActionSelect.disabled = false;
+      lastLowTriggerState = null;
+      tempLowStatus.textContent = '';
+      setStatus('Düşük sıcaklık tetiklemesi devre dışı');
+    };
+
+    const updateTempHighStatus = () => {
+      if (!tempHighEnabled || currentTemperature === null) return;
+      const threshold = parseFloat(tempHighThresholdInput.value);
+      const diff = (currentTemperature - threshold).toFixed(1);
+      const status = currentTemperature > threshold ? 'AKTIF' : 'Beklemede';
+      tempHighStatus.textContent = `${status} | Mevcut: ${currentTemperature}°C | Eşik: ${threshold}°C | Fark: ${diff}°C`;
+    };
+
+    const updateTempLowStatus = () => {
+      if (!tempLowEnabled || currentTemperature === null) return;
+      const threshold = parseFloat(tempLowThresholdInput.value);
+      const diff = (threshold - currentTemperature).toFixed(1);
+      const status = currentTemperature < threshold ? 'AKTIF' : 'Beklemede';
+      tempLowStatus.textContent = `${status} | Mevcut: ${currentTemperature}°C | Eşik: ${threshold}°C | Fark: ${diff}°C`;
+    };
+
+    const checkTempTriggers = (temperature) => {
+      if (autoMode) return; // Otomatik mod aktifken tetikleme yapma
+      
+      currentTemperature = temperature;
+      
+      // Yüksek sıcaklık tetiklemesi
+      if (tempHighEnabled) {
+        const threshold = parseFloat(tempHighThresholdInput.value);
+        const action = tempHighActionSelect.value;
+        const shouldTrigger = temperature > threshold;
+        
+        if (shouldTrigger && lastHighTriggerState !== shouldTrigger) {
+          if (action === 'open' && !relayState) {
+            sendAc(true);
+            setStatus(`🔥 Yüksek sıcaklık: ${temperature}°C - Röle açıldı`);
+          } else if (action === 'close' && relayState) {
+            sendKapa(true);
+            setStatus(`🔥 Yüksek sıcaklık: ${temperature}°C - Röle kapatıldı`);
+          }
+        }
+        lastHighTriggerState = shouldTrigger;
+        updateTempHighStatus();
+      }
+      
+      // Düşük sıcaklık tetiklemesi
+      if (tempLowEnabled) {
+        const threshold = parseFloat(tempLowThresholdInput.value);
+        const action = tempLowActionSelect.value;
+        const shouldTrigger = temperature < threshold;
+        
+        if (shouldTrigger && lastLowTriggerState !== shouldTrigger) {
+          if (action === 'open' && !relayState) {
+            sendAc(true);
+            setStatus(`❄️ Düşük sıcaklık: ${temperature}°C - Röle açıldı`);
+          } else if (action === 'close' && relayState) {
+            sendKapa(true);
+            setStatus(`❄️ Düşük sıcaklık: ${temperature}°C - Röle kapatıldı`);
+          }
+        }
+        lastLowTriggerState = shouldTrigger;
+        updateTempLowStatus();
+      }
+    };
+
+    async function refreshPorts() {
+      setStatus('Portlar listeleniyor...');
+      try {
+        const result = await window.serialAPI.list();
+        if (result && result.error) throw new Error(result.error);
+        const ports = Array.isArray(result) ? result : [];
+        portSelect.innerHTML = '';
+        for (const p of ports) {
+          const opt = document.createElement('option');
+          opt.value = p.path;
+          opt.textContent = p.friendlyName || p.path;
+          portSelect.appendChild(opt);
+        }
+        if (ports.length === 0) {
+          const opt = document.createElement('option'); opt.value = ''; opt.textContent = 'Port bulunamadı'; portSelect.appendChild(opt);
+        }
+        setStatus('Port listesi güncellendi');
+      } catch (err) { setStatus('Hata: ' + err.message); }
+    }
+
+    async function connect() {
+      const path = portSelect.value;
+      const baud = parseInt(baudRateEl.value, 10) || 9600;
+      if (!path) { setStatus('Lütfen bir port seçin'); return; }
+      setStatus('Bağlanılıyor...');
+      const res = await window.serialAPI.open(path, baud);
+      if (res && res.ok) { setConnectedUI(true); setRelayState(false); resetTimer(); setStatus('Bağlantı başarılı - ' + path + ' @ ' + baud); }
+      else { setStatus('Bağlantı hatası: ' + (res && res.error ? res.error : 'Bilinmeyen hata')); }
+    }
+
+    async function disconnect() {
+      setStatus('Bağlantı kesiliyor...');
+      const res = await window.serialAPI.close();
+      if (res && res.ok) { setConnectedUI(false); setStatus('Bağlantı kesildi'); }
+      else { setStatus('Hata: ' + (res && res.error ? res.error : 'Bilinmeyen hata')); }
+    }
+
+    async function sendAc(silent = false) {
+      const res = await window.serialAPI.write('A');
+      if (res && res.ok) { if (!silent) setStatus('Açma komutu gönderildi'); setRelayState(true); }
+      else { if (!silent) setStatus('Gönderim hatası: ' + (res && res.error ? res.error : 'Bilinmeyen hata')); }
+    }
+
+    async function sendKapa(silent = false) {
+      const res = await window.serialAPI.write('B');
+      if (res && res.ok) { if (!silent) setStatus('Kapatma komutu gönderildi'); setRelayState(false); }
+      else { if (!silent) setStatus('Gönderim hatası: ' + (res && res.error ? res.error : 'Bilinmeyen hata')); }
+    }
+
+    refreshBtn.addEventListener('click', refreshPorts);
+    connectBtn.addEventListener('click', connect);
+    disconnectBtn.addEventListener('click', disconnect);
+    acBtn.addEventListener('click', () => sendAc());
+    kapaBtn.addEventListener('click', () => sendKapa());
+    startAutoBtn.addEventListener('click', startAutoMode);
+    stopAutoBtn.addEventListener('click', stopAutoMode);
+    enableTempHighBtn.addEventListener('click', enableTempHigh);
+    disableTempHighBtn.addEventListener('click', stopTempHigh);
+    enableTempLowBtn.addEventListener('click', enableTempLow);
+    disableTempLowBtn.addEventListener('click', stopTempLow);
+
+    // Başlangıçta kapalı LED göster ve timer'ı sıfırla
+    setRelayState(false); resetTimer();
+
+    window.addEventListener('DOMContentLoaded', refreshPorts);
+
+    // Charts setup
+    const tempCtx = document.getElementById('tempChart').getContext('2d');
+    const humCtx = document.getElementById('humChart').getContext('2d');
+
+    const commonOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      scales: {
+        x: { 
+          ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 6 },
+          grid: { color: '#f1f5f9' }
+        },
+      },
+      plugins: { 
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(0,0,0,0.8)',
+          titleColor: '#fff',
+          bodyColor: '#fff',
+          borderColor: '#e2e8f0',
+          borderWidth: 1
+        }
+      }
+    };
+
+    const tempChart = new Chart(tempCtx, {
+      type: 'line',
+      data: { 
+        labels: [], 
+        datasets: [{ 
+          label: 'Sıcaklık (°C)', 
+          data: [], 
+          borderColor: '#ef4444', 
+          backgroundColor: 'rgba(239,68,68,0.1)', 
+          pointRadius: 2,
+          pointBackgroundColor: '#ef4444',
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 2,
+          tension: 0.3,
+          fill: true
+        }] 
+      },
+      options: { 
+        ...commonOptions, 
+        scales: { 
+          ...commonOptions.scales, 
+          y: { 
+            suggestedMin: 0, 
+            suggestedMax: 50,
+            grid: { color: '#f1f5f9' },
+            ticks: { callback: (value) => value + '°C' }
+          } 
+        } 
+      }
+    });
+
+    const humChart = new Chart(humCtx, {
+      type: 'line',
+      data: { 
+        labels: [], 
+        datasets: [{ 
+          label: 'Nem (%)', 
+          data: [], 
+          borderColor: '#3b82f6', 
+          backgroundColor: 'rgba(59,130,246,0.1)', 
+          pointRadius: 2,
+          pointBackgroundColor: '#3b82f6',
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 2,
+          tension: 0.3,
+          fill: true
+        }] 
+      },
+      options: { 
+        ...commonOptions, 
+        scales: { 
+          ...commonOptions.scales, 
+          y: { 
+            suggestedMin: 0, 
+            suggestedMax: 100,
+            grid: { color: '#f1f5f9' },
+            ticks: { callback: (value) => value + '%' }
+          } 
+        } 
+      }
+    });
+
+    function pushChartData(chart, label, value) {
+      chart.data.labels.push(label);
+      chart.data.datasets[0].data.push(value);
+      if (chart.data.labels.length > maxPoints) {
+        chart.data.labels.shift();
+        chart.data.datasets[0].data.shift();
+      }
+      chart.update('none');
+    }
+
+    function handleSerialLine(line) {
+      // Kapı durum mesajları
+      if (line.includes('KAPI_1_ACIK')) { setRelayState(true); return; }
+      if (line.includes('KAPI_1_KAPALI')) { setRelayState(false); return; }
+      if (line.includes('DHT_OKUMA_HATASI')) { setStatus('DHT sensör okuma hatası'); return; }
+
+      // SICAKLIK:25.3C NEM:45.6%
+      const tMatch = line.match(/SICAKLIK:([0-9.+-]+)C/i);
+      const hMatch = line.match(/NEM:([0-9.+-]+)%/i);
+      if (tMatch && hMatch) {
+        const t = parseFloat(tMatch[1]);
+        const h = parseFloat(hMatch[1]);
+        if (!Number.isNaN(t)) {
+          tempValueEl.textContent = t.toFixed(1);
+          checkTempTriggers(t); // Sıcaklık tetiklemelerini kontrol et
+        }
+        if (!Number.isNaN(h)) humValueEl.textContent = h.toFixed(1);
+        const ts = new Date().toLocaleTimeString();
+        if (!Number.isNaN(t)) pushChartData(tempChart, ts, t);
+        if (!Number.isNaN(h)) pushChartData(humChart, ts, h);
+      }
+    }
+
+    // Subscribe to serial data
+    if (window.serialAPI && window.serialAPI.onData) {
+      window.serialAPI.onData((line) => handleSerialLine(String(line)));
+    }
+
+    if (window.serialAPI && window.serialAPI.onClosed) {
+      window.serialAPI.onClosed(() => setStatus('Port bağlantısı kapandı'));
+    }
+
+    if (window.serialAPI && window.serialAPI.onError) {
+      window.serialAPI.onError((msg) => setStatus('Port hatası: ' + msg));
+    }
+  </script>
+</body>
+</html> 
